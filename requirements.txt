@@ -1,0 +1,12 @@
+# Dependencies for the Password Security Suite.
+#
+# requests -- Have I Been Pwned API call. Optional: the checker falls back
+#             to stdlib urllib if it is not installed.
+# cryptography -- REQUIRED for the vault (vault.py) only. AES-256-GCM +
+#             PBKDF2-HMAC-SHA256. There is no stdlib fallback on purpose:
+#             this project will not invent crypto.
+# flask -- OPTIONAL, only for the web UI (app.py). The CLI and the vault
+#             work without it.
+requests>=2.28
+cryptography>=42
+flask>=3.0

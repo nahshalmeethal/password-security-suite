@@ -1,0 +1,205 @@
+=== 1. Weak password, offline (score, entropy, crack time) ===
+
+Password strength: Very Weak (0/100)
+[--------------------]
+Length:          11 characters
+Entropy:         56.87 bits (pool size: 36)
+Crack time:      ~76.2 days offline at 10 billion guesses/sec (fast hash)
+                 ~centuries (effectively uncrackable by brute force) (online attack (rate-limited login))
+                 ~208,661 years (offline attack, slow hash like bcrypt (10,000 guesses/sec))
+                 (assumes a random password; avg. 65,848,495,659,720,976 guesses)
+Common password: YES - 'password123'
+Weak patterns:
+  - sequential characters (e.g. '123')
+
+[?] Breach check skipped/unavailable: Skipped (--no-breach).
+
+Tips: use 16+ characters, mix upper/lowercase, digits and symbols, and avoid common words, years and sequences. Or use a passphrase: `python3 password_checker.py --generate-passphrase`.
+exit code: 1
+
+=== 2. Strong password, offline ===
+
+Password strength: Strong (90/100)
+[##################--]
+Length:          20 characters
+Entropy:         131.09 bits (pool size: 94)
+Crack time:      ~centuries (effectively uncrackable by brute force) offline at 10 billion guesses/sec (fast hash)
+                 ~centuries (effectively uncrackable by brute force) (online attack (rate-limited login))
+                 ~centuries (effectively uncrackable by brute force) (offline attack, slow hash like bcrypt (10,000 guesses/sec))
+                 (assumes a random password; avg. 1,448,745,619,861,205,207,222,651,823,550,753,669,120 guesses)
+Common password: No
+Weak patterns:   None detected
+
+[?] Breach check skipped/unavailable: Skipped (--no-breach).
+exit code: 0
+
+=== 3. Keyboard walk + leet-speak detection ===
+
+Password strength: Very Weak (0/100)
+[--------------------]
+Length:          9 characters
+Entropy:         46.53 bits (pool size: 36)
+Crack time:      ~1.4 hours offline at 10 billion guesses/sec (fast hash)
+                 ~160,987 years (online attack (rate-limited login))
+                 ~161 years (offline attack, slow hash like bcrypt (10,000 guesses/sec))
+                 (assumes a random password; avg. 50,803,742,085,191 guesses)
+Common password: YES - 'qwerty123'
+Weak patterns:
+  - keyboard walk (e.g. 'qwerty')
+  - sequential characters (e.g. '123')
+  - sequential characters (e.g. 'qwe')
+
+[?] Breach check skipped/unavailable: Skipped (--no-breach).
+
+Tips: use 16+ characters, mix upper/lowercase, digits and symbols, and avoid common words, years and sequences. Or use a passphrase: `python3 password_checker.py --generate-passphrase`.
+exit code: 1
+
+Password strength: Moderate (49/100)
+[#########-----------]
+Length:          9 characters
+Entropy:         58.99 bits (pool size: 94)
+Crack time:      ~331.3 days offline at 10 billion guesses/sec (fast hash)
+                 ~centuries (effectively uncrackable by brute force) (online attack (rate-limited login))
+                 ~907,038 years (offline attack, slow hash like bcrypt (10,000 guesses/sec))
+                 (assumes a random password; avg. 286,239,423,513,259,328 guesses)
+Common password: No
+Weak patterns:
+  - leet-speak version of common password 'password' (e.g. 'p4ssw0rd')
+
+[?] Breach check skipped/unavailable: Skipped (--no-breach).
+
+Tips: use 16+ characters, mix upper/lowercase, digits and symbols, and avoid common words, years and sequences. Or use a passphrase: `python3 password_checker.py --generate-passphrase`.
+exit code: 0
+
+=== 4. Passphrase + random password generators ===
+dwarf-metal-gray-ground-look
+(5 words, 49.99 bits of entropy from a 1024-word list)
+dozen-fork-declare-charity
+(4 words, 39.99 bits of entropy from a 1024-word list)
+ZgC>4la^r/qp>@-Jr7I1
+(score: 90/100, 131.09 bits, Strong)
+
+=== 5. Batch check from a file (table + JSON report) ===
+Checking 7 password(s) from sample-passwords.txt ...
+WARNING: the input file contains plaintext passwords. Delete it securely when done (e.g. `shred -u <file>`), never commit it, and never share it. This report contains only SHA-256 hashes, scores and verdicts -- never the passwords themselves. Note that SHA-256 hashes of weak passwords can still be cracked, so treat this report as sensitive too.
+
+  #  SHA-256 (first 12)  Len  Score  Verdict     Entropy  Breach
+------------------------------------------------------------------------------
+  1  ef92b778bafe         11      0  Very Weak     56.87  not checked
+  2  daaad6e5604e          9      0  Very Weak     46.53  not checked
+  3  5eb17629503c         20     90  Strong       131.09  not checked
+  4  2ad48f9069e9         11      0  Very Weak     56.87  not checked
+  5  059a00192592          8      0  Very Weak     41.36  not checked
+  6  87cbebfeebc0         28     70  Good         164.02  not checked
+  7  45279bbc6ff0          9     49  Moderate      58.99  not checked
+------------------------------------------------------------------------------
+Total: 7  |  Average score: 29.9  |  Breached: 0
+Verdicts: {'Very Weak': 4, 'Strong': 1, 'Good': 1, 'Moderate': 1}
+
+JSON report written to batch-report.json (hashes/scores/verdicts only -- no passwords).
+exit code: 1
+
+=== 6. JSON output + JSON report file ===
+JSON report written to /tmp/demo-report.json
+{
+  "analysis": {
+    "score": 0,
+    "verdict": "Very Weak",
+    "length": 11,
+    "entropy_bits": 56.87,
+    "character_pool_size": 36,
+    "crack_time": {
+      "assumption": "Average guesses needed = 2^(entropy-1); assumes a random password. Passwords built from words, names or dates fall much faster than their entropy suggests.",
+      "average_guesses": 6.584849565972098e+16,
+      "scenarios": {
+        "Online attack (rate-limited login)": {
+          "guesses_per_second": 10,
+          "seconds": 6584849565972098.0,
+          "human": "centuries (effectively uncrackable by brute force)"
+        },
+        "Offline attack, fast hash (10 billion guesses/sec)": {
+          "guesses_per_second": 10000000000,
+          "seconds": 6584849.565972097,
+          "human": "76.2 days"
+        },
+        "Offline attack, slow hash like bcrypt (10,000 guesses/sec)": {
+          "guesses_per_second": 10000,
+          "seconds": 6584849565972.098,
+          "human": "208,661 years"
+        }
+      }
+    },
+    "is_common_password": true,
+    "common_match": "password123",
+    "patterns": [
+      "sequential characters (e.g. '123')"
+    ],
+    "breakdown": {
+      "length": 10,
+      "lowercase": 10,
+      "uppercase": 0,
+      "digits": 10,
+      "symbols": 0,
+      "entropy_bonus": 14
+    }
+  },
+  "breach": {
+    "checked": false,
+    "breach_count": null,
+    "error": "Skipped (--no-breach).",
+    "hash_prefix_sent": null
+  }
+}
+exit code: 1
+
+=== 7. Weak password, WITH online breach check (needs internet) ===
+
+Password strength: Very Weak (0/100)
+[--------------------]
+Length:          11 characters
+Entropy:         56.87 bits (pool size: 36)
+Crack time:      ~76.2 days offline at 10 billion guesses/sec (fast hash)
+                 ~centuries (effectively uncrackable by brute force) (online attack (rate-limited login))
+                 ~208,661 years (offline attack, slow hash like bcrypt (10,000 guesses/sec))
+                 (assumes a random password; avg. 65,848,495,659,720,976 guesses)
+Common password: YES - 'password123'
+Weak patterns:
+  - sequential characters (e.g. '123')
+
+[!] BREACH FOUND: this password appeared in 2,266,677 data breaches (Have I Been Pwned). Change it immediately.
+
+Tips: use 16+ characters, mix upper/lowercase, digits and symbols, and avoid common words, years and sequences. Or use a passphrase: `python3 password_checker.py --generate-passphrase`.
+exit code: 1
+
+=== 8. Encrypted vault (AES-256-GCM) ===
+Vault created at /tmp/demo-vault.enc
+AES-256-GCM, PBKDF2-HMAC-SHA256 (600,000 iterations).
+Your master password is not stored anywhere. If you forget it, the vault cannot be recovered.
+Warning: this password scores only 34/100 (Weak). Consider generating one instead.
+Saved entry for demo.example.com / demo-user.
+Saved entry for demo2.example.com / demo-user.
+Generated password: $)"r]J4X=;\^TMEB2?d6
+Copy it now -- it is not shown again by `list`.
+
+Site                            Username                   Created (UTC)
+------------------------------------------------------------------------------
+demo.example.com                demo-user                  2026-12-06T18:32:02+00:00
+demo2.example.com               demo-user                  2026-12-06T18:32:02+00:00
+
+2 entries (passwords not shown).
+Site:     demo.example.com
+Username: demo-user
+Password: DemoPass123!
+Deleted 1 entry for demo2.example.com.
+--- wrong master password ---
+Error: Wrong master password, or the vault file is corrupted.
+exit code: 2
+
+=== 9. Web UI smoke test (Flask, localhost only) ===
+--- GET / ---
+<title>Password Security Suite</title>
+--- GET /api/health ---
+{"status":"ok","tool":"password-security-suite"}
+
+--- POST /api/check ---
+{"analysis":{"breakdown":{"digits":10,"entropy_bonus":14,"length":10,"lowercase":10,"symbols":0,"uppercase":0},"character_pool_size":36,"common_match":"password123","crack_time":{"assumption":"Average guesses needed = 2^(entropy-1); assumes a random password. Passwords built from words, names or dat

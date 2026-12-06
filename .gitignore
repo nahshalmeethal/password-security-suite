@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+
+# Test / coverage artefacts
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Vault + reports -- never commit these. The vault file is encrypted,
+# but it still holds real credentials; reports hold password hashes.
+vault.enc
+*.enc
+*.enc.tmp
+batch-report.json
+*-report.json
+report.json
+
+# Batch input files may contain real plaintext passwords.
+# (sample-passwords.txt is demo data and is intentionally tracked.)
+passwords.txt
+password-list.txt
