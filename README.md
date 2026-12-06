@@ -425,11 +425,6 @@ This is an educational project. While it uses industry-standard encryption and t
 
 ### v1.1.0 — 2026-12-07
 
-- README rewritten in the FileVault format — easier to read, same content, same features.
-- No code changes in this release.
-
-### v1.0.0 — 2026-12-07
-
 - Initial release.
 - Password strength scoring (0–100), entropy and crack-time estimates.
 - Pattern detection: repeats, sequences, keyboard walks, leet-speak, trailing years.
@@ -441,4 +436,4 @@ This is an educational project. While it uses industry-standard encryption and t
 
 ---
 
-**Built with ❤️ for Cybersecurity Education**
+
