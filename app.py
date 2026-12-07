@@ -37,7 +37,7 @@ except ImportError:  # pragma: no cover
     )
     raise SystemExit(2)
 
-from password_checker import analyse, generate_passphrase  # noqa: E402
+from password_checker import __version__, analyse, generate_passphrase  # noqa: E402
 
 app = Flask(__name__)
 
@@ -210,7 +210,8 @@ def api_check():
 
 @app.route("/api/health", methods=["GET"])
 def health():
-    return jsonify({"status": "ok", "tool": "password-security-suite"})
+    return jsonify({"status": "ok", "tool": "password-security-suite",
+                    "version": __version__})
 
 
 if __name__ == "__main__":

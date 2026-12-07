@@ -68,6 +68,8 @@ except ImportError:  # pragma: no cover - exercised only without requests
 import urllib.error
 import urllib.request
 
+__version__ = "1.2.0"
+
 HIBP_API_URL = "https://api.pwnedpasswords.com/range/{}"
 DEFAULT_COMMON_PASSWORDS = Path(__file__).with_name("top-passwords.txt")
 DEFAULT_WORDLIST = Path(__file__).with_name("wordlist.txt")
@@ -696,6 +698,11 @@ def main(argv: list[str] | None = None) -> int:
                     "Have I Been Pwned (k-anonymity: only 5 hash chars are "
                     "sent), generate passphrases, and batch-check files.",
         epilog="The password is never stored or sent in full.",
+    )
+    parser.add_argument(
+        "--version", action="version",
+        version=f"%(prog)s {__version__}",
+        help="Show the suite version and exit.",
     )
     parser.add_argument(
         "-p", "--password", default=None,

@@ -45,6 +45,8 @@ Usage:
     python3 vault.py list
     python3 vault.py delete --site example.com
     python3 vault.py change-master
+    python3 vault.py audit
+    python3 vault.py audit --json --report audit-report.json
     python3 vault.py --vault /path/to/vault.enc <command> ...
 """
 
@@ -53,6 +55,7 @@ from __future__ import annotations
 import argparse
 import base64
 import getpass
+import hashlib
 import json
 import os
 import secrets
@@ -80,8 +83,14 @@ except ImportError:  # pragma: no cover
 # Reuse the checker's strength scoring + password generator when available.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
-    from password_checker import generate_password, score_password, load_common_passwords
+    from password_checker import (
+        __version__ as PSS_VERSION,
+        generate_password,
+        score_password,
+        load_common_passwords,
+    )
 except ImportError:  # pragma: no cover - checker lives next to vault.py
+    PSS_VERSION = "unknown"  # type: ignore
     generate_password = None  # type: ignore
     score_password = None  # type: ignore
     load_common_passwords = None  # type: ignore
@@ -93,6 +102,10 @@ SALT_BYTES = 32
 NONCE_BYTES = 12  # GCM standard nonce size
 KEY_BYTES = 32  # AES-256
 MIN_MASTER_LENGTH = 8
+# Audit thresholds (v1.2.0): an entry is "weak" below this score, and
+# "old" when it has not been changed for this many days.
+AUDIT_WEAK_SCORE = 60
+AUDIT_OLD_DAYS = 90
 DEFAULT_VAULT = Path(__file__).with_name("vault.enc")
 # Test-only escape hatch (see module docstring). Never set this in real use.
 MASTER_ENV_VAR = "PSS_VAULT_MASTER"
@@ -218,6 +231,145 @@ def _find(entries: list[dict], site: str, username: str | None) -> list[dict]:
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _parse_utc(value: str | None) -> datetime | None:
+    """Parse an ISO-8601 UTC timestamp from an entry, or None."""
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+# ---------------------------------------------------------------------------
+# Vault audit (v1.2.0)
+# ---------------------------------------------------------------------------
+AUDIT_WARNING = (
+    "This report contains only SHA-256 hash prefixes, scores and "
+    "verdicts -- never passwords. Note that SHA-256 hashes of weak "
+    "passwords can still be cracked, so treat this report as sensitive too."
+)
+
+
+def audit_entries(
+    entries: list[dict],
+    common_passwords: set[str] | None = None,
+    now: datetime | None = None,
+) -> dict:
+    """Audit stored entries for weak, reused and old passwords.
+
+    Each entry is scored with the checker's score_password(). Reuse is
+    detected by grouping entries on the SHA-256 hash of the password --
+    the passwords themselves are never copied into the report, only the
+    first 12 characters of each hash. Age is measured from
+    updated_utc (falling back to created_utc).
+
+    Returns a JSON-serialisable report dict (same shape as the batch
+    report: summary + per-entry rows).
+    """
+    if score_password is None or load_common_passwords is None:
+        raise VaultError(
+            "Audit needs the password checker (password_checker.py) "
+            "next to vault.py."
+        )
+    if common_passwords is None:
+        common_passwords = load_common_passwords()
+    moment = now or datetime.now(timezone.utc)
+
+    # Group entries by password hash to find reuse.
+    hash_to_indexes: dict[str, list[int]] = {}
+    for i, entry in enumerate(entries):
+        digest = hashlib.sha256(
+            entry.get("password", "").encode("utf-8")
+        ).hexdigest()
+        hash_to_indexes.setdefault(digest, []).append(i)
+
+    rows: list[dict] = []
+    for i, entry in enumerate(entries):
+        password = entry.get("password", "")
+        digest = hashlib.sha256(password.encode("utf-8")).hexdigest()
+        analysis = score_password(password, common_passwords)
+        updated = _parse_utc(entry.get("updated_utc")) or _parse_utc(
+            entry.get("created_utc")
+        )
+        age_days = (moment - updated).days if updated else None
+
+        flags: list[str] = []
+        if analysis["score"] < AUDIT_WEAK_SCORE:
+            flags.append("weak")
+        if len(hash_to_indexes[digest]) > 1:
+            flags.append("reused")
+        if age_days is not None and age_days > AUDIT_OLD_DAYS:
+            flags.append("old")
+
+        rows.append({
+            "site": entry.get("site", ""),
+            "username": entry.get("username", ""),
+            "sha256_prefix": digest[:12],
+            "score": analysis["score"],
+            "verdict": analysis["verdict"],
+            "age_days": age_days,
+            "flags": flags,
+        })
+
+    flagged = [r for r in rows if r["flags"]]
+    summary = {
+        "total": len(rows),
+        "weak": sum(1 for r in rows if "weak" in r["flags"]),
+        "reused_entries": sum(1 for r in rows if "reused" in r["flags"]),
+        "reused_groups": sum(
+            1 for indexes in hash_to_indexes.values() if len(indexes) > 1
+        ),
+        "old": sum(1 for r in rows if "old" in r["flags"]),
+        "clean": sum(1 for r in rows if not r["flags"]),
+        "flagged": len(flagged),
+        "average_score": round(
+            sum(r["score"] for r in rows) / len(rows), 1
+        ) if rows else 0,
+    }
+
+    return {
+        "tool": "password-security-suite",
+        "tool_version": PSS_VERSION,
+        "report_type": "vault-audit",
+        "generated_utc": moment.isoformat(timespec="seconds"),
+        "warning": AUDIT_WARNING,
+        "thresholds": {
+            "weak_score_below": AUDIT_WEAK_SCORE,
+            "old_after_days": AUDIT_OLD_DAYS,
+        },
+        "summary": summary,
+        "entries": rows,
+    }
+
+
+def print_audit_table(report: dict) -> None:
+    """Print the audit as a plain-text table (no passwords)."""
+    rows = report["entries"]
+    print(f"\n{'Site':<28}  {'Username':<20}  {'Score':>5}  "
+          f"{'Verdict':<10}  {'Age':>6}  Flags")
+    print("-" * 90)
+    for row in rows:
+        age = f"{row['age_days']}d" if row["age_days"] is not None else "-"
+        flags = ", ".join(row["flags"]) if row["flags"] else "clean"
+        print(f"{row['site']:<28}  {row['username']:<20}  "
+              f"{row['score']:>5}  {row['verdict']:<10}  {age:>6}  {flags}")
+    summary = report["summary"]
+    print("-" * 90)
+    print(f"Total: {summary['total']}  |  Clean: {summary['clean']}  |  "
+          f"Weak: {summary['weak']}  |  Reused: {summary['reused_entries']} "
+          f"({summary['reused_groups']} shared password(s))  |  "
+          f"Old (>{AUDIT_OLD_DAYS}d): {summary['old']}  |  "
+          f"Average score: {summary['average_score']}")
+    if summary["flagged"]:
+        print("Action: change weak and reused passwords first -- a reused "
+              "password means one leak unlocks several accounts. "
+              "Old passwords should be rotated too.")
 
 
 # ---------------------------------------------------------------------------
@@ -382,6 +534,32 @@ def cmd_change_master(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_audit(args: argparse.Namespace) -> int:
+    vault_path = Path(args.vault)
+    master = _get_master_password()
+    entries = _load_entries(vault_path, master)
+    if not entries:
+        print("Vault is empty -- nothing to audit.")
+        return 0
+    report = audit_entries(entries)
+    if args.report:
+        report_path = Path(args.report)
+        if report_path.parent and str(report_path.parent) not in ("", "."):
+            report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(
+            json.dumps(report, indent=2) + "\n", encoding="utf-8"
+        )
+        print(f"JSON report written to {report_path} "
+              f"(hash prefixes/scores/verdicts only -- no passwords).",
+              file=sys.stderr)
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print_audit_table(report)
+    # Exit code: 0 = every entry clean, 1 = something needs changing.
+    return 1 if report["summary"]["flagged"] else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Local encrypted password vault (AES-256-GCM, "
@@ -429,6 +607,18 @@ def main(argv: list[str] | None = None) -> int:
     p_cm = sub.add_parser("change-master",
                           help="Change the master password (re-encrypts).")
     p_cm.set_defaults(func=cmd_change_master)
+
+    p_audit = sub.add_parser(
+        "audit",
+        help="Audit stored passwords: flag weak, reused and old entries "
+             "(report has hash prefixes only -- never passwords).")
+    p_audit.add_argument(
+        "--json", action="store_true",
+        help="Print the audit report as JSON instead of a table.")
+    p_audit.add_argument(
+        "--report", default=None, metavar="FILE",
+        help="Also write the audit report as JSON to FILE.")
+    p_audit.set_defaults(func=cmd_audit)
 
     args = parser.parse_args(argv)
     try:

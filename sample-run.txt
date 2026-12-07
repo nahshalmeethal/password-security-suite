@@ -72,11 +72,11 @@ Tips: use 16+ characters, mix upper/lowercase, digits and symbols, and avoid com
 exit code: 0
 
 === 4. Passphrase + random password generators ===
-dwarf-metal-gray-ground-look
+down-engage-concert-garage-govern
 (5 words, 49.99 bits of entropy from a 1024-word list)
-dozen-fork-declare-charity
+dark-horn-insure-grid
 (4 words, 39.99 bits of entropy from a 1024-word list)
-ZgC>4la^r/qp>@-Jr7I1
+aHKbQ7(K7mjPwl,VoG4M
 (score: 90/100, 131.09 bits, Strong)
 
 === 5. Batch check from a file (table + JSON report) ===
@@ -178,18 +178,28 @@ Your master password is not stored anywhere. If you forget it, the vault cannot 
 Warning: this password scores only 34/100 (Weak). Consider generating one instead.
 Saved entry for demo.example.com / demo-user.
 Saved entry for demo2.example.com / demo-user.
-Generated password: $)"r]J4X=;\^TMEB2?d6
+Generated password: z+]#B7%K8d#W(FgoeNB4
 Copy it now -- it is not shown again by `list`.
 
 Site                            Username                   Created (UTC)
 ------------------------------------------------------------------------------
-demo.example.com                demo-user                  2026-12-06T18:32:02+00:00
-demo2.example.com               demo-user                  2026-12-06T18:32:02+00:00
+demo.example.com                demo-user                  2026-12-07T10:24:30+00:00
+demo2.example.com               demo-user                  2026-12-07T10:24:30+00:00
 
 2 entries (passwords not shown).
 Site:     demo.example.com
 Username: demo-user
 Password: DemoPass123!
+--- vault audit (weak / reused / old) ---
+
+Site                          Username              Score  Verdict        Age  Flags
+------------------------------------------------------------------------------------------
+demo.example.com              demo-user                34  Weak            0d  weak
+demo2.example.com             demo-user                90  Strong          0d  clean
+------------------------------------------------------------------------------------------
+Total: 2  |  Clean: 1  |  Weak: 1  |  Reused: 0 (0 shared password(s))  |  Old (>90d): 0  |  Average score: 62.0
+Action: change weak and reused passwords first -- a reused password means one leak unlocks several accounts. Old passwords should be rotated too.
+exit code: 1
 Deleted 1 entry for demo2.example.com.
 --- wrong master password ---
 Error: Wrong master password, or the vault file is corrupted.
@@ -199,7 +209,7 @@ exit code: 2
 --- GET / ---
 <title>Password Security Suite</title>
 --- GET /api/health ---
-{"status":"ok","tool":"password-security-suite"}
+{"status":"ok","tool":"password-security-suite","version":"1.2.0"}
 
 --- POST /api/check ---
 {"analysis":{"breakdown":{"digits":10,"entropy_bonus":14,"length":10,"lowercase":10,"symbols":0,"uppercase":0},"character_pool_size":36,"common_match":"password123","crack_time":{"assumption":"Average guesses needed = 2^(entropy-1); assumes a random password. Passwords built from words, names or dat

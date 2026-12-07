@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://python.org)
-[![Version](https://img.shields.io/badge/Version-v1.1.0-green)](README.md)
+[![Version](https://img.shields.io/badge/Version-v1.2.0-green)](README.md)
 
 ---
 
@@ -71,6 +71,7 @@ Weak passwords are still the easiest way into an account. This tool gives you:
 - 🗝️ **AES-256-GCM Vault** — PBKDF2-HMAC-SHA256, 600,000 iterations
 - 📝 **Add / Get / List / Delete** — list never shows passwords
 - 🔄 **Change Master Password** — re-encrypts with a fresh salt and nonce
+- 🔎 **Vault Audit** — flags weak, reused and old (>90 days) passwords; report has hash prefixes only, never passwords
 
 ### Web UI
 
@@ -308,6 +309,12 @@ python3 vault.py delete --site example.com --yes
 
 # Change the master password (re-encrypts with a fresh salt + nonce)
 python3 vault.py change-master
+
+# Audit stored passwords — weak (score < 60), reused on more than
+# one site, or not changed for 90+ days. Exit code 1 if anything
+# needs changing, 0 if everything is clean. Passwords are never shown.
+python3 vault.py audit
+python3 vault.py audit --json --report audit-report.json
 ```
 
 ⚠️ **Important**: if you forget the master password, the vault cannot be recovered.
@@ -375,7 +382,8 @@ curl -s -X POST -H 'Content-Type: application/json' \
 password-security-suite/
 ├── password_checker.py   # CLI + core: scoring, entropy, crack time,
 │                         # patterns, HIBP k-anonymity, generators, batch
-├── vault.py              # Encrypted vault CLI (AES-256-GCM + PBKDF2)
+├── vault.py              # Encrypted vault CLI (AES-256-GCM + PBKDF2, audit)
+├── smoke_test.py         # Smoke tests: checker, generators, batch, vault audit
 ├── app.py                # Optional Flask web UI (localhost) + JSON API
 ├── top-passwords.txt     # 101 common passwords (local check)
 ├── wordlist.txt          # 1024-word diceware list (10 bits per word)
@@ -395,7 +403,7 @@ password-security-suite/
 - [ ] Password history check in the vault
 - [ ] Export / import vault entries
 - [ ] Edit an entry's notes in place
-- [ ] Password expiry reminders
+- [x] Password expiry reminders — done in v1.2.0: `vault.py audit` flags entries not changed for 90+ days
 - [ ] Desktop / mobile app
 - [ ] Rust version of the checker for speed
 
@@ -423,7 +431,19 @@ This is an educational project. While it uses industry-standard encryption and t
 
 ## 📝 Changelog
 
+### v1.2.0 — 2026-12-07
+
+- **Vault audit** — new `vault.py audit` command: scores every stored password and flags weak (score < 60), reused (same password on more than one site) and old (not changed for 90+ days) entries. Table or `--json` report; the report carries SHA-256 hash prefixes, scores and verdicts only — passwords are never shown or stored in it. Exit code 1 if anything needs changing, 0 if everything is clean.
+- **Version in code** — `__version__ = "1.2.0"` in the checker, `--version` flag on the CLI, and the version in the web UI health endpoint (`GET /api/health`).
+- **Smoke tests** — new `smoke_test.py`: checker scoring, generators, batch reports (hashes only), vault audit end-to-end (weak/reused/clean/old), and the web UI health endpoint. Run with `python3 smoke_test.py`.
+- No errors found in the v1.1.0 code during the check — checker, generators, batch and vault all passed clean before the new feature was added.
+
 ### v1.1.0 — 2026-12-07
+
+- README rewritten in the FileVault format — easier to read, same content, same features.
+- No code changes in this release.
+
+### v1.0.0 — 2026-12-07
 
 - Initial release.
 - Password strength scoring (0–100), entropy and crack-time estimates.
@@ -436,4 +456,4 @@ This is an educational project. While it uses industry-standard encryption and t
 
 ---
 
-
+**Built with ❤️ for Cybersecurity Education**

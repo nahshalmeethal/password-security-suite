@@ -48,6 +48,8 @@ if has_module cryptography; then
   $PY vault.py --vault "$VAULT" add --site demo2.example.com --username demo-user
   $PY vault.py --vault "$VAULT" list
   $PY vault.py --vault "$VAULT" get --site demo.example.com
+  echo "--- vault audit (weak / reused / old) ---"
+  $PY vault.py --vault "$VAULT" audit; echo "exit code: $?"
   $PY vault.py --vault "$VAULT" delete --site demo2.example.com --yes
   echo "--- wrong master password ---"
   PSS_VAULT_MASTER='WrongPassword999' $PY vault.py --vault "$VAULT" list; echo "exit code: $?"
