@@ -209,6 +209,13 @@ pip install -r requirements.txt
 - `cryptography` is needed only for the vault
 - `flask` is needed only for the web UI
 
+> If `vault.py` exits with "the 'cryptography' library is required
+> for the vault", the dependencies are not installed in the Python
+> you are running — activate the venv and re-run
+> `pip install -r requirements.txt` (on Debian/Ubuntu system
+> Python, `pip install --break-system-packages -r requirements.txt`
+> is needed instead). The vault has no stdlib fallback on purpose.
+
 ### Step 3: Verify Installation
 
 ```bash
