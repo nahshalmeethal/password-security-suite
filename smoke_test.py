@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke tests for the Password Security Suite (v1.2.0).
+"""Smoke tests for the Password Security Suite (v1.3.0).
 
 Run from the project directory:
 
@@ -63,10 +63,10 @@ def run_cli(args: list[str], env_extra: dict | None = None) -> subprocess.Comple
 
 class TestChecker(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(__version__, "1.2.0")
+        self.assertEqual(__version__, "1.3.0")
         proc = run_cli(["password_checker.py", "--version"])
         self.assertEqual(proc.returncode, 0)
-        self.assertIn("1.2.0", proc.stdout)
+        self.assertIn("1.3.0", proc.stdout)
 
     def test_strong_password_scores_high(self):
         analysis = score_password(STRONG, load_common_passwords())
@@ -190,6 +190,24 @@ class TestVaultAudit(unittest.TestCase):
         self.assertEqual(report["entries"][0]["flags"], ["old"])
         self.assertEqual(report["summary"]["old"], 1)
 
+    def test_edit_notes_keeps_password_and_age(self):
+        self.assertEqual(self._vault("init").returncode, 0)
+        self.assertEqual(
+            self._vault("add", "--site", "ok.example.com",
+                        "--username", "alice", "--password", STRONG,
+                        "--notes", "old note").returncode, 0)
+        proc = self._vault("edit-notes", "--site", "ok.example.com",
+                           "--notes", "2FA on")
+        self.assertEqual(proc.returncode, 0)
+        self.assertIn("password and its age unchanged", proc.stdout)
+        got = self._vault("get", "--site", "ok.example.com")
+        self.assertIn("2FA on", got.stdout)
+        self.assertNotIn("old note", got.stdout)
+        self.assertIn(STRONG, got.stdout)
+        missing = self._vault("edit-notes", "--site", "nope.example.com",
+                              "--notes", "x")
+        self.assertEqual(missing.returncode, 2)
+
 
 class TestWebUI(unittest.TestCase):
     def test_health_reports_version(self):
@@ -203,7 +221,7 @@ class TestWebUI(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         data = resp.get_json()
         self.assertEqual(data["status"], "ok")
-        self.assertEqual(data["version"], "1.2.0")
+        self.assertEqual(data["version"], "1.3.0")
         resp = client.post("/api/check", json={"password": WEAK, "breach": False})
         self.assertEqual(resp.status_code, 200)
         self.assertLess(resp.get_json()["analysis"]["score"], 40)

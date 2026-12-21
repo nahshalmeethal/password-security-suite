@@ -68,7 +68,7 @@ except ImportError:  # pragma: no cover - exercised only without requests
 import urllib.error
 import urllib.request
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 HIBP_API_URL = "https://api.pwnedpasswords.com/range/{}"
 DEFAULT_COMMON_PASSWORDS = Path(__file__).with_name("top-passwords.txt")

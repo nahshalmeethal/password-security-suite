@@ -4,7 +4,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](https://python.org)
-[![Version](https://img.shields.io/badge/Version-v1.2.0-green)](README.md)
+[![Version](https://img.shields.io/badge/Version-v1.3.0-green)](README.md)
 
 ---
 
@@ -70,6 +70,7 @@ Weak passwords are still the easiest way into an account. This tool gives you:
 
 - 🗝️ **AES-256-GCM Vault** — PBKDF2-HMAC-SHA256, 600,000 iterations
 - 📝 **Add / Get / List / Delete** — list never shows passwords
+- ✏️ **Edit Notes** — `vault.py edit-notes` replaces an entry's notes in place; the password and its age (for the audit) stay unchanged
 - 🔄 **Change Master Password** — re-encrypts with a fresh salt and nonce
 - 🔎 **Vault Audit** — flags weak, reused and old (>90 days) passwords; report has hash prefixes only, never passwords
 
@@ -311,6 +312,9 @@ python3 vault.py get --site example.com
 # List sites + usernames only — passwords are never shown
 python3 vault.py list
 
+# Edit an entry's notes (password + its age unchanged)
+python3 vault.py edit-notes --site example.com --notes '2FA on'
+
 # Delete (asks for confirmation unless --yes)
 python3 vault.py delete --site example.com --yes
 
@@ -409,7 +413,7 @@ password-security-suite/
 - [ ] Larger common-password list (full rockyou list)
 - [ ] Password history check in the vault
 - [ ] Export / import vault entries
-- [ ] Edit an entry's notes in place
+- [x] Edit an entry's notes in place — done in v1.3.0: `vault.py edit-notes`
 - [x] Password expiry reminders — done in v1.2.0: `vault.py audit` flags entries not changed for 90+ days
 - [ ] Desktop / mobile app
 - [ ] Rust version of the checker for speed
@@ -437,6 +441,12 @@ This is an educational project. While it uses industry-standard encryption and t
 ---
 
 ## 📝 Changelog
+
+### v1.3.0 — 2026-12-21
+
+- **Edit notes in place** — new `vault.py edit-notes --site <site> [--username <user>] --notes '<text>'` command replaces an entry's notes without re-adding it. The password is untouched and `updated_utc` (password age, used by the audit's old-password flag) is deliberately not reset; a separate `notes_updated_utc` is recorded. Ambiguous site matches ask for `--username`, same as `get`.
+- **Smoke tests** — 12/12 (new edit-notes test: notes change, password kept, missing entry errors). Run with the project venv: `.venv/bin/python smoke_test.py`.
+- Daily check before the change: v1.2.0 smoke tests 11/11 clean, no errors found.
 
 ### v1.2.0 — 2026-12-07
 

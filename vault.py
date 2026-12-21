@@ -47,6 +47,7 @@ Usage:
     python3 vault.py change-master
     python3 vault.py audit
     python3 vault.py audit --json --report audit-report.json
+    python3 vault.py edit-notes --site example.com --notes '2FA on'
     python3 vault.py --vault /path/to/vault.enc <command> ...
 """
 
@@ -515,6 +516,36 @@ def cmd_delete(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_edit_notes(args: argparse.Namespace) -> int:
+    """Replace an entry's notes without touching its password or age.
+
+    updated_utc tracks when the *password* last changed (the audit's
+    old-password flag reads it), so a notes-only edit must not reset it.
+    """
+    vault_path = Path(args.vault)
+    master = _get_master_password()
+    entries = _load_entries(vault_path, master)
+    matches = _find(entries, args.site, args.username)
+    if not matches:
+        print(f"Error: no entry found for {args.site}"
+              + (f" / {args.username}" if args.username else "") + ".",
+              file=sys.stderr)
+        return 2
+    if len(matches) > 1:
+        print(f"Error: {len(matches)} entries match {args.site}. "
+              f"Specify --username. Usernames found:", file=sys.stderr)
+        for entry in matches:
+            print(f"  - {entry['username']}", file=sys.stderr)
+        return 2
+    entry = matches[0]
+    entry["notes"] = args.notes
+    entry["notes_updated_utc"] = _now()
+    _save_entries(vault_path, master, entries)
+    print(f"Notes updated for {entry['site']} / {entry['username']} "
+          f"(password and its age unchanged).")
+    return 0
+
+
 def cmd_change_master(args: argparse.Namespace) -> int:
     vault_path = Path(args.vault)
     current = _get_master_password("Current master password: ")
@@ -603,6 +634,15 @@ def main(argv: list[str] | None = None) -> int:
     p_del.add_argument("--yes", action="store_true",
                        help="Skip the confirmation prompt.")
     p_del.set_defaults(func=cmd_delete)
+
+    p_notes = sub.add_parser(
+        "edit-notes",
+        help="Replace an entry's notes in place (password unchanged).")
+    p_notes.add_argument("--site", required=True)
+    p_notes.add_argument("--username", default=None)
+    p_notes.add_argument("--notes", required=True,
+                         help="New notes text (use '' to clear).")
+    p_notes.set_defaults(func=cmd_edit_notes)
 
     p_cm = sub.add_parser("change-master",
                           help="Change the master password (re-encrypts).")
